@@ -1,0 +1,47 @@
+{
+  "name": "lr-automobiles-alfa",
+  "version": "1.0.0",
+  "private": true,
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "test": "node --test tests/main.test.js tests/input-formats.test.js tests/documents.test.js",
+    "dist": "electron-builder --win portable nsis --x64",
+    "prestart": "node scripts/version.cjs",
+    "predist": "node scripts/version.cjs",
+    "pretest": "node scripts/version.cjs"
+  },
+  "devDependencies": {
+    "electron": "29.4.6",
+    "electron-builder": "24.13.3"
+  },
+  "dependencies": {
+    "docxtemplater": "3.69.3",
+    "pizzip": "3.2.0",
+    "pdf-lib": "^1.17.1",
+    "@pdf-lib/fontkit": "^1.1.1"
+  },
+  "build": {
+    "appId": "com.lr.automobiles.alfa.desktop",
+    "productName": "ЛР Автомобили Альфа",
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "*.js",
+      "*.html",
+      "*.css",
+      "templates/**/*",
+      "assets/**/*"
+    ],
+    "portable": {
+      "artifactName": "LR-Automobiles-Alfa-${version}-portable.exe"
+    },
+    "nsis": {
+      "artifactName": "LR-Automobiles-Alfa-${version}-setup.exe"
+    },
+    "win": {
+      "icon": "assets/icon.ico"
+    }
+  }
+}

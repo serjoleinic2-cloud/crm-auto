@@ -1,0 +1,11 @@
+{
+  "windowsCommit": "036d23de706c5d239af2509c044d479849b0b247",
+  "sha256": {
+    "contract.js": "41fb1c77ba7d754286ce428a3ad7885f3ff942166eea6b198fac42048afdd304",
+    "consent.js": "05c6fe606dca3b2655a7ac133f55157083ab0deb7d6eff7040dd8a2d212bc6f1",
+    "document-filenames.js": "94e4cc9d99a1ef82c677877acb8c69b6135d112a31b6e06da1fb297713556442",
+    "input-formats.js": "ecb6de87208c18d9cc314ae48b3cb04efa018f79a88bdd6d28783a6903ce14d6",
+    "templates/contract.docx": "17cd2b811f55a8975128b5ee6257d49db0f2300502509cc5562dac447fd7d8b7",
+    "templates/consent.docx": "e7a89a96e00bf9eabc10ada0753bc947d2c835442aceb51e85dd09d707a00231"
+  }
+}

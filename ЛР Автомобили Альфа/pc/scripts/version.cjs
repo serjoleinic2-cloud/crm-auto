@@ -1,0 +1,1 @@
+const fs=require('fs'),path=require('path');const root=path.join(__dirname,'..');const p=JSON.parse(fs.readFileSync(path.join(root,'package.json')));fs.writeFileSync(path.join(root,'app-version.js'),"document.getElementById('app-version').textContent="+JSON.stringify('ПК · версия '+p.version)+";\n");
