@@ -16,7 +16,7 @@ function buildConsent(templatePath, data) {
  };
  const doc=new Docxtemplater(new PizZip(fs.readFileSync(templatePath)), {
   paragraphLoop:true,linebreaks:true,
-  nullGetter:()=>{throw new Error('В шаблоне согласия обнаружено незаполненное поле.')}
+  nullGetter:()=>''
  });
  doc.render(values);
  return doc.getZip().generate({type:'nodebuffer',compression:'DEFLATE'});

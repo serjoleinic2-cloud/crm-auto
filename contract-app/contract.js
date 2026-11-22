@@ -24,7 +24,7 @@ function buildContract(templatePath, data) {
  const phoneForDocument=String(data.phone??'').replace(/^(\+7)\s+/, '$1\u00a0');
  const optionalVehicleFields=['body','brand','model','carYear','engine','engineType','drive','gearbox','configuration','color','mileage','payment','other'];
  const values={...data,...Object.fromEntries(optionalVehicleFields.map(key=>[key,data[key]??''])), phone:phoneForDocument, day:date.day,month:date.month,year:date.year,monthYear:date.month?`${date.month} ${date.year} `:'',birthDateText:birth.formatted,passportText,passportDateText:passportDate.formatted,clientDetails,shortName,innLine:`ИНН/ ${data.inn.trim()}`,agentEmail:'ZakazLisaRulit@yandex.ru'};
- const doc=new Docxtemplater(new PizZip(fs.readFileSync(templatePath)), {paragraphLoop:true,linebreaks:true,nullGetter:()=>{throw new Error('В шаблоне обнаружено незаполненное поле.')}});
+ const doc=new Docxtemplater(new PizZip(fs.readFileSync(templatePath)), {paragraphLoop:true,linebreaks:true,nullGetter:()=>''});
  doc.render(values);
  return doc.getZip().generate({type:'nodebuffer',compression:'DEFLATE'});
 }
