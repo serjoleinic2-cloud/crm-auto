@@ -79,10 +79,10 @@ for (const channel of ['contract:save', 'consent:save']) {
     assert.deepEqual(app.calls, ['dialog','window-focus','contents-focus']);
     assert.equal(app.saved.length, 0);
   });
-  test(`${channel}: invalid data returns an error without opening a dialog`, async () => {
+  test(`${channel}: invalid dates return an error without opening a dialog`, async () => {
     const app = await createApp({canceled:false,filePath:'unused'});
-    const result = await app.handlers.get(channel)({sender:'test-renderer'}, {});
-    assert.match(result.error, /Заполните/);
+    const result = await app.handlers.get(channel)({sender:'test-renderer'}, {...fixture,date:'2026-02-30',passportDate:'2026-02-30'});
+    assert.match(result.error, /неверная дата/);
     assert.equal(app.calls.length, 0);
     assert.equal(app.saved.length, 0);
   });

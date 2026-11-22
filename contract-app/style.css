@@ -3,3 +3,4 @@
 input:focus-visible,button:focus-visible{outline:2px solid #276db5;outline-offset:2px}dialog{max-width:480px;border:1px solid #c5d3e0;border-radius:12px}dialog::backdrop{background:#25324666}#status:empty{display:none}#status{white-space:pre-wrap}
 
 .brand{display:flex;align-items:center;gap:13px;margin-bottom:16px}.brand img{border-radius:12px;flex:none}.brand h1{margin:0;font-size:24px}.brand span{display:block;margin-top:3px;color:#62778d;font-size:13px}
+dialog ul{margin:8px 0 18px;padding-left:24px;line-height:1.6}dialog form{box-shadow:none;padding:0}dialog button{margin:6px 4px 0 0}

@@ -28,13 +28,13 @@ test('offline browser generates a contract when all vehicle fields are skipped',
  const expected=windowsContract.buildContract(path.join(root,'web/templates/contract.docx'),data);equalOOXML(Buffer.from(result.base64,'base64'),expected);
  const text=new PizZip(Buffer.from(result.base64,'base64')).file('word/document.xml').asText().replace(/<[^>]*>/g,'');assert.ok(text.includes(data.fullName));for(const key of ['body','brand','model','carYear','engine','engineType','drive','gearbox','configuration','color','mileage','payment','other'])assert.ok(!text.includes(`{${key}}`),`unfilled ${key}`);
 });
-test('Android marks every vehicle field optional and advances through the step',()=>{
- const app=fs.readFileSync(path.join(root,'web/app.js'),'utf8');assert.match(app,/input\.required=stages\[step\]\.title!==['"]Автомобиль['"]/);assert.match(app,/if\(step<stages\.length-1\)\{step\+\+;render\(\);focus\(\)\}/);
+test('Android permits skipped fields and offers a missing-data confirmation before generation',()=>{
+ const app=fs.readFileSync(path.join(root,'web/app.js'),'utf8');const html=fs.readFileSync(path.join(root,'web/index.html'),'utf8');assert.match(app,/input\.required=false/);assert.match(app,/requestGenerate\('contract'\)/);assert.match(app,/pendingMissing/);assert.match(html,/Создать без них/);assert.match(html,/Дозаполнить/);assert.match(app,/if\(step<stages\.length-1\)\{step\+\+;render\(\);focus\(\)\}/);
 });
 test('formatting and filenames use the unchanged Windows rules',()=>{
  const core=browserCore();assert.equal(core.formats.formatValue('payment','1950000'),'1.950.000 р.');assert.equal(core.formats.formatValue('passportSeries','0000'),'00 00');assert.equal(core.formats.formatValue('phone','81122993388'),'+7 112 299 33 88');assert.equal(core.formats.formatValue('passportCode','222333'),'222-333');
  assert.equal(core.generate('contract',{...fixture,number:'123'}).name,'№123_Договор_Испытательный_Тест_Макетович.docx');
- assert.throws(()=>core.generate('contract',{}),/Заполните/);assert.throws(()=>core.generate('consent',{...fixture,passportDate:'2026-02-30'}),/неверная дата/);
+ assert.ok(core.generate('contract',{}).name.endsWith('.docx'));assert.ok(core.generate('consent',{}).name.endsWith('.docx'));assert.throws(()=>core.generate('consent',{...fixture,passportDate:'2026-02-30'}),/неверная дата/);
 });
 test('the manifest contains no network permission and opts out of backups',()=>{
  const manifest=fs.readFileSync(path.join(root,'app/src/main/AndroidManifest.xml'),'utf8');assert.doesNotMatch(manifest,/android.permission.INTERNET|ACCESS_NETWORK_STATE|WRITE_EXTERNAL_STORAGE/);assert.match(manifest,/android:allowBackup="false"/);assert.match(manifest,/android:fullBackupContent="false"/);assert.match(manifest,/android:exported="false"/);

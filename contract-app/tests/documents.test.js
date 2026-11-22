@@ -68,7 +68,7 @@ for(const data of [fixture,longFixture]){
    assert.ok(heading.includes(`№ ${data.number} от «${data.date.slice(8,10)}» ${['января','февраля','марта','апреля','мая','июня','июля','августа','сентября','октября','ноября','декабря'][Number(data.date.slice(5,7))-1]} ${data.date.slice(0,4)} г.`),
     'the date inside guillemets has no extra spaces');
    assert.match(headingXml,/<w:jc w:val="left"\/>/,'the dated heading starts with the appendix title instead of shifting right');
-   assert.match(headingXml,/<w:ind w:left="6372"\/>/,'the contract number starts at the same left edge as the appendix title');
+   assert.match(headingXml,/<w:ind[^>]*w:left="6372"/,'the contract number starts at the same left edge as the appendix title');
   }
   const appendixTitles=xml.match(/<w:p\b[^>]*>[\s\S]*?<\/w:p>/g).filter(p=>plain(p).startsWith('Приложение № '));
   assert.equal(appendixTitles.length,2,'both appendix title lines are present');
@@ -77,6 +77,11 @@ for(const data of [fixture,longFixture]){
    const titleRuns=titleXml.match(/<w:r(?:\s[^>]*)?>[\s\S]*?<\/w:r>/g).filter(run=>/<w:t/.test(run));
    assert.equal(titleRuns.length,1,'each appendix title uses one text run');
    assert.match(titleRuns[0],/<w:t xml:space="preserve">Приложение № [12]<\/w:t>/,'the appendix title has one regular space before the number');
+   const titleIndex=docParagraphs.indexOf(titleXml);
+   for(const blockParagraph of docParagraphs.slice(titleIndex,titleIndex+5)){
+    assert.match(blockParagraph,/<w:ind w:left="6372" w:right="0" w:firstLine="0"\/>/,'appendix header lines share the contract-number left edge');
+    assert.match(blockParagraph,/<w:jc w:val="left"\/>/,'appendix header lines use the same left alignment');
+   }
   }
   assert.doesNotMatch(datedHeadings.join(' '),/«\s+\d{2}\s+»/);
   const reportIntro=xml.match(/<w:p\b[^>]*>[\s\S]*?<\/w:p>/g)
@@ -85,7 +90,7 @@ for(const data of [fixture,longFixture]){
   assert.ok(new RegExp(`с одной стороны, и(?: |\\u00a0)${data.fullName}`).test(plain(reportIntro[0])),
    'the report introduction does not force the client name into a new paragraph');
   const names=data.fullName.trim().split(/\s+/);
-  const shortName=names.slice(1).map(n=>n[0].toUpperCase()+'.').join('')+' '+names[0];
+  const shortName=names[0]+' '+names.slice(1).map(n=>n[0].toUpperCase()+'.').join('');
   assert.ok(text.includes(`${shortName} /`),'the principal signature keeps a space before the slash');
   const paymentParagraph=xml.match(/<w:p\b[^>]*>[\s\S]*?<\/w:p>/g).find(p=>p.replace(/<[^>]*>/g,'').startsWith('1.12 ')) ;assert.match(paymentParagraph,/<w:jc w:val="left"\/>/);
  });
@@ -108,9 +113,11 @@ test('vehicle details can be left blank and the contract still generates',()=>{
  for(const key of ['body','brand','model','carYear','engine','engineType','drive','gearbox','configuration','color','mileage','payment','other'])assert.doesNotMatch(text,new RegExp(`\\{${key}\\}`));
  assert.ok(text.includes(data.fullName));
 });
-test('consent validates dates and required fields',()=>{
- assert.throws(()=>buildConsent(consentTemplate,{}),/Заполните/);
+test('documents can be generated with omitted client fields but reject invalid dates',()=>{
+ assert.equal(buildConsent(consentTemplate,{}).subarray(0,2).toString(),'PK');
+ assert.equal(buildContract(contractTemplate,{}).subarray(0,2).toString(),'PK');
  assert.throws(()=>buildConsent(consentTemplate,{...fixture,passportDate:'2026-02-30'}),/неверная дата/);
+ assert.throws(()=>buildContract(contractTemplate,{...fixture,date:'2026-02-30'}),/неверная дата/);
 });
 
 test('gearbox value remains inside its table cell',()=>{
