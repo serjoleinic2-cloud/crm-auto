@@ -39,7 +39,7 @@ async function createApp(result) {
   return { handlers, saved, calls, dialogOptions };
 }
 const fixture = {
-  number:'TEST-001',date:'2026-10-28',managerPhone:'+7 112 299 33 88',
+  number:'TEST-001',date:'2026-10-28',managerPhone:'+7 112 299 33 88',managerEmail:'manager@example.invalid',
   fullName:'Тестов Тест Тестович',birthDate:'1990-01-15',phone:'+7 112 299 33 88',
   email:'test@example.invalid',inn:'000000000000',passportSeries:'00 00',passportNumber:'000000',
   passportDate:'2010-02-20',passportAuthority:'Тестовый отдел',passportCode:'222-333',
@@ -59,6 +59,7 @@ for (const channel of ['contract:save', 'consent:save']) {
     if(channel === 'contract:save'){
       const xml=new (require('pizzip'))(app.saved[0].buffer).file('word/document.xml').asText();
       assert.ok(xml.replace(/<[^>]*>/g,'').includes('1.950.000 р.'));
+      assert.ok(xml.replace(/<[^>]*>/g,'').includes('manager@example.invalid'));
     }
     assert.equal(app.saved[0].buffer.subarray(0,2).toString(), 'PK');
     assert.deepEqual(Array.from(app.dialogOptions[0].filters[0].extensions), ['docx']);

@@ -20,7 +20,7 @@
   },
   "build": {
     "appId": "com.local.contracts",
-    "productName": "Local Contracts",
+    "productName": "Авто ЛР Альфа",
     "directories": {
       "output": "release"
     },
@@ -32,10 +32,10 @@
       "assets/**/*"
     ],
     "portable": {
-      "artifactName": "Local-Contracts-${version}-portable.exe"
+      "artifactName": "Авто-ЛР-Альфа-${version}-portable.exe"
     },
     "nsis": {
-      "artifactName": "Local-Contracts-${version}-setup.exe"
+      "artifactName": "Авто-ЛР-Альфа-${version}-setup.exe"
     },
     "win": {
       "icon": "assets/icon.ico"
