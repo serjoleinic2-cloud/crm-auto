@@ -17,6 +17,23 @@ for(const key of ['passportSeries','passportCode','phone','managerPhone','paymen
  if(data[key])data[key]=contractInputFormats.formatValue(key,data[key]);
 }
 const form=document.querySelector('#form'), fields=document.querySelector('#fields');
+const requiredByDocument={contract:['number','date','managerPhone','managerEmail','fullName','birthDate','phone','email','inn','passportSeries','passportNumber','passportDate','passportAuthority','passportCode','address'],consent:['fullName','passportSeries','passportNumber','passportDate','passportAuthority','passportCode','address']};
+const fieldLabels=Object.fromEntries(stages.flatMap(stage=>stage.fields.map(([key,label])=>[key,label])));
+const missingDialog=document.querySelector('#missing-dialog');
+async function createDocument(kind){
+ const button=document.querySelector(kind==='contract'?'#next':'#consent');button.disabled=true;
+ try{const result=await (kind==='contract'?window.contractApp.saveContract(data):window.contractApp.saveConsent(data));if(result.error)notify(result.error);else if(result.ok)notify(kind==='contract'?'Договор сохранён. Проверьте все страницы и данные перед отправкой.':'Согласие сохранено. Проверьте заполнение перед печатью.')}catch(err){notify(`Не удалось создать документ: ${err.message}`)}finally{button.disabled=false}
+}
+let pendingDocument=null;
+function requestDocument(kind){
+ const missing=requiredByDocument[kind].filter(key=>!String(data[key]??'').trim());
+ if(!missing.length){createDocument(kind);return}
+ pendingDocument={kind,missing};
+ const list=document.querySelector('#missing-list');list.replaceChildren();
+ for(const key of missing){const item=document.createElement('li');const button=document.createElement('button');button.type='button';button.className='missing-field';button.textContent=fieldLabels[key]||key;button.onclick=()=>{pendingDocument=null;missingDialog.close();step=Math.max(0,stages.findIndex(stage=>stage.fields.some(([field])=>field===key)));render();fields.querySelector(`[name="${key}"]`)?.focus()};item.append(button);list.append(item)}
+ missingDialog.showModal();
+}
+missingDialog.addEventListener('close',()=>{if(!pendingDocument)return;const pending=pendingDocument;pendingDocument=null;if(missingDialog.returnValue==='create')createDocument(pending.kind)});
 function render(){
  document.querySelector('#heading').textContent=stages[step].title;
  const nav=document.querySelector('#steps'); nav.replaceChildren();
@@ -30,10 +47,10 @@ function render(){
  document.querySelector('#back').hidden=step===0;
  document.querySelector('#next').textContent=step===stages.length-1?'Создать договор':'Далее';
 }
-form.addEventListener('submit',e=>{e.preventDefault(); if(step<stages.length-1){step++;render();focusStep();return} createDocument('contract')});
+form.addEventListener('submit',e=>{e.preventDefault(); if(step<stages.length-1){step++;render();focusStep();return} requestDocument('contract')});
 document.querySelector('#back').onclick=()=>{step--;render();focusStep()}; render();
 
-document.querySelector('#consent').onclick=()=>createDocument('consent');
+document.querySelector('#consent').onclick=()=>requestDocument('consent');
 
 const newDialog=document.querySelector('#new-dialog');
 document.querySelector('#new').onclick=()=>{newDialog.returnValue='cancel';newDialog.showModal()};
