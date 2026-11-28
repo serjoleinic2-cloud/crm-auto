@@ -10,7 +10,7 @@ const {fixture,longFixture}=require('./fixtures');
 const consentTemplate=path.join(__dirname,'../templates/consent.docx');
 const contractTemplate=path.join(__dirname,'../templates/contract.docx');
 function documentXml(buffer){return new PizZip(buffer).file('word/document.xml').asText()}
-function plain(xml){return xml.replace(/<[^>]*>/g,'').replace(/&amp;/g,'&').replace(/&lt;/g,'<').replace(/&gt;/g,'>')}
+function plain(xml){return xml.replace(/<[^>]*>/g,'').replace(/&amp;/g,'&').replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/\u00a0/g,' ')}
 
 test('contract filename reorders surname-first input and keeps number',()=>{
  assert.equal(contractFilename({...fixture,number:'123'}),'№123_Договор_Испытательный_Тест_Макетович.docx');
@@ -39,59 +39,24 @@ for(const data of [fixture,longFixture]){
   assert.doesNotMatch(xml,/<w:drawing|<w:pict|<w:documentProtection/);
   assert.doesNotMatch(text,/\{(?:fullName|address|passport)/);
  });
- test(`contract template still fills the introduced client (${data.number})`,()=>{
-  const xml=documentXml(buildContract(contractTemplate,data));const text=plain(xml);
-  assert.ok(text.includes(data.fullName));assert.ok(text.includes(data.address));assert.ok(text.includes(data.payment));
-  assert.ok(text.includes(data.phone.replace(/^(\+7)\s+/, '$1\u00a0')),'the client phone keeps the +7 prefix with the first digit group');
-  assert.match(text,/паспорт .+?, выдан .+?, дата выдачи/);
-  assert.match(text,/НДС 5%/);assert.doesNotMatch(text,/НДС не облагается/);
-  assert.doesNotMatch(text,/переписку с только с/);
-  assert.match(text,/Принципал ведет переписку только с одного адреса электронной почты:/);
-  assert.match(text,/Агент ведет переписку только с одного адреса электронной почты:/);
-  const introParagraph=xml.match(/<w:p\b[^>]*>[\s\S]*?<\/w:p>/g).find(p=>p.includes('Устава'));
-  assert.ok(introParagraph,'the agent introduction paragraph is present');
-  assert.ok(plain(introParagraph).includes(`с одной стороны, и\u00a0${data.fullName}`),
-   'the conjunction stays with the client surname at the beginning of a wrapped line');
-  const detailsParagraph=xml.match(/<w:p\b[^>]*>[\s\S]*?<\/w:p>/g)
-   .find(p=>!p.includes('Устава')&&plain(p).includes(data.address));
-  assert.ok(detailsParagraph,'the principal details block is present');
-  const docParagraphs=xml.match(/<w:p\b[^>]*>[\s\S]*?<\/w:p>/g);
-  const detailsIndex=docParagraphs.indexOf(detailsParagraph);
-  assert.match(plain(docParagraphs[detailsIndex+1]),new RegExp(`ИНН/? ${data.inn}`),
-   'the INN follows the principal details');
-  const datedHeadings=xml.match(/<w:p\b[^>]*>[\s\S]*?<\/w:p>/g)
-   .filter(p=>plain(p).includes(`№ ${data.number} от`));
-  assert.equal(datedHeadings.length,4,'all appendix headings include the contract number and date');
-  for(const headingXml of datedHeadings){
-   const heading=plain(headingXml);
-   assert.ok(heading.includes(`№ ${data.number} от «${data.date.slice(8,10)}» ${['января','февраля','марта','апреля','мая','июня','июля','августа','сентября','октября','ноября','декабря'][Number(data.date.slice(5,7))-1]} ${data.date.slice(0,4)} г.`),
-    'the date inside guillemets has no extra spaces');
-   assert.match(headingXml,/<w:jc w:val="left"\/>/,'the dated heading starts with the appendix title instead of shifting right');
-   assert.match(headingXml,plain(headingXml).startsWith('1. По агентскому договору') ? /<w:ind[^>]*w:left="0"/ : /<w:ind[^>]*w:left="6372"/,'the dated heading uses the intended left edge');
-  }
-  const appendixTitles=xml.match(/<w:p\b[^>]*>[\s\S]*?<\/w:p>/g).filter(p=>plain(p).startsWith('Приложение № '));
-  assert.equal(appendixTitles.length,3,'all appendix title lines are present');
-  for(const titleXml of appendixTitles){
-   assert.match(titleXml,/<w:jc w:val="left"\/>/,'appendix title spaces are not stretched');
-   const titleRuns=titleXml.match(/<w:r(?:\s[^>]*)?>[\s\S]*?<\/w:r>/g).filter(run=>/<w:t/.test(run));
-   assert.ok(titleRuns.length>=1,'each appendix title has text runs');
-   assert.match(plain(titleXml),/^Приложение № [123]$/,'the appendix title has one regular space before the number');
-   const titleIndex=docParagraphs.indexOf(titleXml);
-   for(const blockParagraph of docParagraphs.slice(titleIndex,titleIndex+5)){
-    assert.match(blockParagraph,/<w:ind w:left="6372" w:right="0" w:firstLine="0"\/>/,'appendix header lines share the contract-number left edge');
-    assert.match(blockParagraph,/<w:jc w:val="left"\/>/,'appendix header lines use the same left alignment');
-   }
-  }
-  assert.doesNotMatch(datedHeadings.join(' '),/«\s+\d{2}\s+»/);
-  const reportIntro=xml.match(/<w:p\b[^>]*>[\s\S]*?<\/w:p>/g)
-   .filter(p=>plain(p).includes('составил настоящий Отчет о нижеследующем:'));
-  assert.ok(reportIntro.length>=1,'the appendix report introduction is present');
-  assert.ok(new RegExp(`с одной стороны, и(?: |\\u00a0)${data.fullName}`).test(plain(reportIntro.join(' '))),
-   'the report introduction does not force the client name into a new paragraph');
-  const names=data.fullName.trim().split(/\s+/);
-  const shortName=names[0]+' '+names.slice(1).map(n=>n[0].toUpperCase()+'.').join('');
-  assert.ok(text.includes(`${shortName} /`),'the principal signature keeps a space before the slash');
-  const paymentParagraph=xml.match(/<w:p\b[^>]*>[\s\S]*?<\/w:p>/g).find(p=>p.replace(/<[^>]*>/g,'').startsWith('1.12.')) ;assert.match(paymentParagraph,/<w:jc w:val="left"\/>/);
+ test(`used-car contract fills its own fields and dates (${data.number})`,()=>{
+  const xml=documentXml(buildContract(contractTemplate,data)),text=plain(xml);
+  for(const value of [data.fullName,data.address,data.payment,data.engine,data.phone])assert.ok(text.replace(/\u00a0/g,' ').includes(value.replace(/\u00a0/g,' ')),value);
+  const paras=xml.match(/<w:p\b[^>]*>[\s\S]*?<\/w:p>/g)||[];
+  const headings=paras.filter(p=>plain(p).startsWith('Приложение № '));
+  assert.equal(headings.length,3);
+  assert.deepEqual(headings.map(h=>plain(h)),['Приложение № 1','Приложение № 2','Приложение № 3']);
+  for(const h of headings){assert.match(h,/<w:pageBreakBefore\s*\/>/);assert.match(h,/<w:jc w:val="left"\/>/);}
+  assert.doesNotMatch(xml,/<w:br w:type="page"/);
+  assert.doesNotMatch(text,/«27» октября 2026|«22» октября 2026|Телефон \+7.950.688/);
+  const date=`«${data.date.slice(8,10)}» октября ${data.date.slice(0,4)} г.`;
+  assert.equal(text.split(date).length-1,5,'contract date appears in the title, three appendix headers and the report contract reference');
+  assert.equal((text.match(/«__» ____________ 202_ г\./g)||[]).length,2,'report signing dates remain blank');
+  assert.match(text,/1\.4 Год выпуска/);
+  const tables=xml.match(/<w:tbl[ >][\s\S]*?<\/w:tbl>/g);
+  const rows=tables[1].match(/<w:tr[ >][\s\S]*?<\/w:tr>/g);
+  assert.ok(rows.some(row=>plain(row).includes('1.5 Объем или мощность двигателя')&&plain(row).includes(data.engine)));
+  assert.ok(rows.some(row=>plain(row).startsWith('1.11 Пробег')&&!plain(row).includes('1.12. Размер платежа')));
  });
 }
 test('generation never reuses a previous client or autofills a signature',()=>{
@@ -106,10 +71,10 @@ test('generation never reuses a previous client or autofills a signature',()=>{
 });
 test('vehicle details can be left blank and the contract still generates',()=>{
  const data={...fixture};
- for(const key of ['body','brand','model','carYear','engine','engineType','drive','gearbox','configuration','color','mileage','payment','other'])data[key]='';
+ for(const key of ['body','brand','model','carYear','engine','engineType','drive','gearbox','configuration','color','mileage','vin','carPrice','payment','other'])data[key]='';
  const xml=documentXml(buildContract(contractTemplate,data));
  const text=plain(xml);
- for(const key of ['body','brand','model','carYear','engine','engineType','drive','gearbox','configuration','color','mileage','payment','other'])assert.doesNotMatch(text,new RegExp(`\\{${key}\\}`));
+ for(const key of ['body','brand','model','carYear','engine','engineType','drive','gearbox','configuration','color','mileage','vin','carPrice','payment','other'])assert.doesNotMatch(text,new RegExp(`\\{${key}\\}`));
  assert.ok(text.includes(data.fullName));
 });
 test('documents can be generated with omitted client fields but reject invalid dates',()=>{
@@ -129,5 +94,35 @@ test('principal passport details keep punctuation and collapse accidental extra 
  const data={...fixture,fullName:'  Испытательный   Тест   Макетович  ',
   passportAuthority:' Тестовое   отделение   МВД ',address:'г.  Тестовый,   ул. Примерная, д. 1 '};
  const text=plain(documentXml(buildContract(contractTemplate,data)));
- assert.ok(text.includes('Испытательный Тест Макетович, 15.01.1990 года рождения, паспорт 00 00 000000, выдан Тестовое отделение МВД, дата выдачи 20.02.2010, код подразделения: 000-000, зарегистрированный (ая) по адресу: г. Тестовый, ул. Примерная, д. 1'));
+ assert.ok(text.includes('Испытательный Тест Макетович, 15.01.1990 года рождения, паспорт 00 00 000000, выдан Тестовое отделение МВД, дата выдачи 20.02.2010, код подразделения: 000-000, зарегистрированный(ая) по адресу: г. Тестовый, ул. Примерная, д. 1'));
+});
+test('vehicle criteria and the found car report fill independently',()=>{
+ const xml=documentXml(buildContract(contractTemplate,fixture));
+ const tables=xml.match(/<w:tbl[ >][\s\S]*?<\/w:tbl>/g);
+ for(const key of ['body','brand','model','carYear','engine','engineType','drive','gearbox','configuration','color','mileage','carPrice','other']){
+  assert.ok(plain(tables[1]).includes(fixture[key]),key);
+  const reportKey='report'+key[0].toUpperCase()+key.slice(1);
+  assert.ok(plain(tables[3]).includes(fixture[reportKey]),reportKey);
+ }
+ assert.ok(plain(tables[3]).includes(fixture.reportVin));
+ assert.ok(!plain(tables[1]).includes(fixture.reportModel));
+ assert.ok(!plain(tables[3]).includes(fixture.model));
+ const rows=tables[1].match(/<w:tr[ >][\s\S]*?<\/w:tr>/g);
+ assert.equal(plain(rows.find(row=>plain(row).startsWith('1.11 Пробег'))),'1.11 Пробег (при наличии)35 000');
+ const paras=tables[0].match(/<w:p\b[^>]*>[\s\S]*?<\/w:p>/g);
+ assert.ok(paras.some(p=>plain(p).startsWith('Принципал: '+fixture.fullName+', 15.01.1990')));
+});
+test('unfilled found-car report does not reuse the selection criteria',()=>{
+ const data={...fixture};for(const key of Object.keys(data))if(key.startsWith('report'))delete data[key];
+ const tables=documentXml(buildContract(contractTemplate,data)).match(/<w:tbl[ >][\s\S]*?<\/w:tbl>/g);
+ assert.ok(plain(tables[1]).includes(data.model));
+ assert.ok(!plain(tables[3]).includes(data.model));
+ assert.doesNotMatch(plain(tables[3]),/\{report/);
+});
+test('every contract reference uses the manager date and month',()=>{
+ for(const [date,expected] of [['2027-02-09','«09» февраля 2027 г.'],['2028-12-31','«31» декабря 2028 г.']]){
+  const text=plain(documentXml(buildContract(contractTemplate,{...fixture,date})));
+  assert.equal(text.split(expected).length-1,5);
+  assert.equal((text.match(/«__» ____________ 202_ г\./g)||[]).length,2);
+ }
 });

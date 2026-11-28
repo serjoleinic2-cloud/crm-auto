@@ -14,7 +14,7 @@ function dateParts(value) {
 }
 function normalizeText(value) { return String(value ?? '').trim().replace(/\s+/g,' '); }
 function buildContract(templatePath, data) {
- const keys=['number','date','managerPhone','managerEmail','fullName','birthDate','phone','email','inn','passportSeries','passportNumber','passportDate','passportAuthority','passportCode','address','body','brand','model','carYear','engine','engineType','drive','gearbox','configuration','color','mileage','payment','other'];
+ const keys=['number','date','managerPhone','managerEmail','fullName','birthDate','phone','email','inn','passportSeries','passportNumber','passportDate','passportAuthority','passportCode','address','body','brand','model','carYear','engine','engineType','drive','gearbox','configuration','color','mileage','vin','carPrice','payment','other','reportBody','reportBrand','reportModel','reportCarYear','reportEngine','reportEngineType','reportDrive','reportGearbox','reportConfiguration','reportColor','reportMileage','reportVin','reportOther','reportCarPrice'];
  data={...Object.fromEntries(keys.map(key=>[key,String(data[key]??'').trim()])),...data};
  const date=dateParts(data.date), birth=dateParts(data.birthDate), passportDate=dateParts(data.passportDate);
  const names=data.fullName.trim()?data.fullName.trim().split(/\s+/):[];
@@ -22,8 +22,8 @@ function buildContract(templatePath, data) {
  const passportText=`${normalizeText(data.passportSeries)} ${normalizeText(data.passportNumber)}`;
  const clientDetails=`${normalizeText(data.fullName)}, ${birth.formatted} года рождения, паспорт ${passportText}, выдан ${normalizeText(data.passportAuthority)}, дата выдачи ${passportDate.formatted}, код подразделения: ${normalizeText(data.passportCode)}, зарегистрированный (ая) по адресу: ${normalizeText(data.address)}`;
  const phoneForDocument=String(data.phone??'').replace(/^(\+7)\s+/, '$1\u00a0');
- const optionalVehicleFields=['body','brand','model','carYear','engine','engineType','drive','gearbox','configuration','color','mileage','payment','other'];
- const values={...data,...Object.fromEntries(optionalVehicleFields.map(key=>[key,data[key]??''])), phone:phoneForDocument, day:date.day,month:date.month,year:date.year,monthYear:date.month?`${date.month} ${date.year} `:'',birthDateText:birth.formatted,passportText,passportDateText:passportDate.formatted,clientDetails,shortName,innLine:`ИНН/ ${data.inn.trim()}`,agentEmail:normalizeText(data.managerEmail)};
+ const optionalVehicleFields=['body','brand','model','carYear','engine','engineType','drive','gearbox','configuration','color','mileage','vin','carPrice','payment','other','reportBody','reportBrand','reportModel','reportCarYear','reportEngine','reportEngineType','reportDrive','reportGearbox','reportConfiguration','reportColor','reportMileage','reportVin','reportOther','reportCarPrice'];
+ const values={...data,fullName:normalizeText(data.fullName),passportAuthority:normalizeText(data.passportAuthority),address:normalizeText(data.address),...Object.fromEntries(optionalVehicleFields.map(key=>[key,data[key]??''])), phone:phoneForDocument, day:date.day,month:date.month,year:date.year,monthYear:date.month?`${date.month} ${date.year} `:'',birthDateText:birth.formatted,passportText,passportDateText:passportDate.formatted,clientDetails,shortName,innLine:`ИНН/ ${data.inn.trim()}`,agentEmail:normalizeText(data.managerEmail)};
  const doc=new Docxtemplater(new PizZip(fs.readFileSync(templatePath)), {paragraphLoop:true,linebreaks:true,nullGetter:()=>''});
  doc.render(values);
  return doc.getZip().generate({type:'nodebuffer',compression:'DEFLATE'});
