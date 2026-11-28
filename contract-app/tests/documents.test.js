@@ -132,3 +132,16 @@ test('principal passport details keep punctuation and collapse accidental extra 
  const text=plain(documentXml(buildContract(contractTemplate,data)));
  assert.ok(text.includes('Испытательный Тест Макетович, 15.01.1990 года рождения, паспорт 00 00 000000, выдан Тестовое отделение МВД, дата выдачи 20.02.2010, код подразделения: 000-000, зарегистрированный (ая) по адресу: г. Тестовый, ул. Примерная, д. 1'));
 });
+
+test('company details stay inside their own table column and appendices start on new pages',()=>{
+ const xml=documentXml(buildContract(contractTemplate,fixture));
+ const firstTable=xml.match(/<w:tbl[ >][\s\S]*?<\/w:tbl>/)[0];
+ assert.ok(plain(firstTable).includes('ООО «Авто ЛР»'));
+ for(const indent of firstTable.match(/<w:ind\b[^>]*>/g)||[]){
+  const left=Number((indent.match(/w:left="(-?\d+)"/)||[])[1]||0);
+  assert.ok(Math.abs(left)<1000,'company-table paragraphs cannot inherit appendix-header indent');
+ }
+ const headings=(xml.match(/<w:p\b[^>]*>[\s\S]*?<\/w:p>/g)||[]).filter(p=>plain(p).startsWith('Приложение № '));
+ assert.equal(headings.length,2);
+ for(const heading of headings)assert.match(heading,/<w:pageBreakBefore\s*\/>/);
+});
